@@ -6,7 +6,7 @@ function fixture(){
  let run,fetchImpl;
  const get=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,textContent:"",className:""});return nodes.get(id);};
  const input={value:"48706"};
- const form={querySelector:s=>s==="input"?input:{addEventListener:(name,fn)=>geoHandlers[name]=fn},addEventListener:(name,fn)=>handlers[name]=fn};
+ const form={querySelector:s=>s==="input"?input:null,parentElement:{addEventListener:(name,fn)=>geoHandlers[name]=fn},addEventListener:(name,fn)=>handlers[name]=fn};
  const document={getElementById:id=>id==="loc"?form:get(id),addEventListener:(name,fn)=>fn()};
  const N={label:l=>l.displayName,bind:(f,fn)=>run=fn,readJsonResponse:async r=>{if(!r.ok)throw Error("unavailable");return r.json();}};
  vm.runInNewContext(source,{document,window:{NationalTools:N},location:{search:""},URLSearchParams,Date,encodeURIComponent,fetch:(...args)=>fetchImpl(...args)});
@@ -23,5 +23,11 @@ test("failed decision API and superseded response cannot restore old advice",asy
  const f=fixture();f.setFetch(async()=>packet("6a"));await f.run(location("48706","MI"));
  f.setFetch(async()=>({ok:false}));await assert.rejects(f.run(location("96813","HI")));assert.equal(f.get("result").hidden,true);
  let resolve;f.setFetch(()=>new Promise(r=>resolve=r));const pending=f.run(location("48706","MI"));f.handlers.submit();resolve(packet("6a"));await pending;assert.equal(f.get("result").hidden,true);
- f.geoHandlers.click();assert.equal(f.get("result").hidden,true);
+ f.setFetch(async()=>packet("6a"));await f.run(location("48706","MI"));f.geoHandlers.click({target:{closest:()=>true}});assert.equal(f.get("result").hidden,true);assert.equal(f.get("mi").hidden,true);
+});
+test('A new lookup retires prior decision before awaiting the location and ignores superseded decision responses',()=>{
+ assert.match(source,/form.addEventListener\("submit",invalidateDecision,true\)/);
+ assert.match(source,/\[data-use-location\],\[data-place-switch\]/);
+ assert.match(source,/function invalidateDecision\(\)[\s\S]*?hidden=true/);
+ assert.match(source,/if\(ticket!==decisionGeneration\)return/);
 });

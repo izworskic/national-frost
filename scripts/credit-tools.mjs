@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const previews = JSON.parse(fs.readFileSync(new URL('./x-previews.json', import.meta.url), 'utf8'));
 const name = 'Chris Izworski';
 const owner = 'https://chrisizworski.com';
 const root = 'public';
@@ -48,6 +49,17 @@ function publish(html) {
   ]);
   if (tags.has('keywords')) fields.set('keywords',credit(tags.get('keywords'),', ' + name));
   if (!tags.has('twitter:card')) fields.set('twitter:card',tags.has('twitter:image') ? 'summary_large_image' : 'summary');
+  // Change only X's card. Original photography, Open Graph and schema stay intact.
+  const preview = previews[canonical.replace(/\/$/, '')];
+  if (preview) {
+    const [key, alt] = preview;
+    const image = 'https://chrisizworski.com/assets/x-cards/' + key + '-chris-izworski.jpg';
+    if (!alt.includes(name) || !/^[a-z0-9-]+$/.test(key)) throw Error('Invalid X preview for ' + canonical);
+    fields.set('twitter:card','summary_large_image');
+    fields.set('twitter:image',image);
+    fields.set('twitter:image:alt',alt.replaceAll('&','&amp;'));
+    if (tags.has('twitter:image:src')) fields.set('twitter:image:src',image);
+  }
   const next = head.replace(tag,(text,block,label,kind) => {
     if (label !== undefined) return text.replace(label,() => credit(label));
     if (kind?.toLowerCase() !== 'meta') return text;

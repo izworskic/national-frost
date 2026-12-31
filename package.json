@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": false,
   "scripts": {
-    "vercel-build": "node scripts/generate-location-pages.mjs && node scripts/inject-ga4.mjs",
+    "vercel-build": "node scripts/generate-location-pages.mjs && node scripts/inject-ga4.mjs && node scripts/credit-tools.mjs",
     "test": "node scripts/generate-location-pages.mjs && node --test tests/*.test.js"
   },
   "engines": {
